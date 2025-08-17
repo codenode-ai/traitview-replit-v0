@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TraitView - Plataforma de Avaliações Comportamentais</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#eff6ff',
+                            500: '#1e40af',
+                            600: '#1d4ed8',
+                            700: '#1e3a8a'
+                        },
+                        teal: {
+                            500: '#0f766e',
+                            600: '#0d9488'
+                        }
+                    },
+                    fontFamily: {
+                        'sans': ['Inter', 'system-ui', 'sans-serif']
+                    }
+                }
+            }
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="bg-gray-50 font-sans">
+    
+    <!-- @COMPONENT: MainLayout [contains sidebar, header, and main content area] -->
+    <div class="flex h-screen overflow-hidden">
+        
+        <!-- @COMPONENT: Sidebar [navigation menu with role-based items] -->
+        <div id="sidebar" class="hidden lg:flex lg:flex-shrink-0">
+            <div class="flex w-64 flex-col">
+                <div class="flex min-h-0 flex-1 flex-col bg-white border-r border-gray-200">
+                    <!-- Logo/Brand -->
+                    <div class="flex flex-1 flex-col overflow-y-auto pt-5 pb-4">
+                        <div class="flex flex-shrink-0 items-center px-4">
+                            <div class="h-8 w-8 bg-primary-500 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-chart-line text-white text-sm"></i>
+                            </div>
+                            <span class="ml-3 text-xl font-semibold text-gray-900">TraitView</span>
+                        </div>
+                        
+                        <!-- Navigation Menu -->
+                        <nav class="mt-8 flex-1 space-y-1 px-2">
+                            <a href="#dashboard" class="bg-primary-50 border-r-2 border-primary-500 text-primary-700 group flex items-center px-2 py-2 text-sm font-medium rounded-md">
+                                <i class="fas fa-home text-primary-500 mr-3 text-sm"></i>
+                                Dashboard
+                            </a>
+                            
+                            <a href="#colaboradores" class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 group flex items-center px-2 py-2 text-sm font-medium rounded-md">
+                                <i class="fas fa-users text-gray-400 group-hover:text-gray-500 mr-3 text-sm"></i>
+                                Colaboradores
+                            </a>
+                            
+                            <a href="#testes" class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 group flex items-center px-2 py-2 text-sm font-medium rounded-md">
+                                <i class="fas fa-clipboard-list text-gray-400 group-hover:text-gray-500 mr-3 text-sm"></i>
+                                Biblioteca de Testes
+                            </a>
+                            
+                            <a href="#avaliacoes" class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 group flex items-center px-2 py-2 text-sm font-medium rounded-md">
+                                <i class="fas fa-tasks text-gray-400 group-hover:text-gray-500 mr-3 text-sm"></i>
+                                Avaliações
+                            </a>
+                            
+                            <a href="#relatorios" class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 group flex items-center px-2 py-2 text-sm font-medium rounded-md">
+                                <i class="fas fa-chart-bar text-gray-400 group-hover:text-gray-500 mr-3 text-sm"></i>
+                                Relatórios
+                            </a>
+                            
+                            <!-- @STATE: userRole:string = 'admin' - Only show for admin users -->
+                            <a href="#configuracoes" class="text-gray-700 hover:text-gray-900 hover:bg-gray-50 group flex items-center px-2 py-2 text-sm font-medium rounded-md" data-role-required="admin">
+                                <i class="fas fa-cog text-gray-400 group-hover:text-gray-500 mr-3 text-sm"></i>
+                                Configurações
+                            </a>
+                        </nav>
+                    </div>
+                    
+                    <!-- User Profile Section -->
+                    <div class="flex flex-shrink-0 border-t border-gray-200 p-4">
+                        <div class="group block flex-shrink-0 w-full">
+                            <div class="flex items-center">
+                                <div class="h-9 w-9 bg-primary-100 rounded-full flex items-center justify-center">
+                                    <span class="text-primary-600 font-medium text-sm" data-bind="user.initials">JS</span>
+                                </div>
+                                <div class="ml-3 flex-1 min-w-0">
+                                    <p class="text-sm font-medium text-gray-700 truncate" data-bind="user.name">João Silva</p>
+                                    <p class="text-xs text-gray-500 truncate" data-bind="user.role">Administrator</p>
+                                </div>
+                                <button class="ml-2 p-1 text-gray-400 hover:text-gray-600">
+                                    <i class="fas fa-ellipsis-v text-sm"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <!-- @END_COMPONENT: Sidebar -->
+
+        <!-- Mobile sidebar overlay -->
+        <div id="mobile-sidebar-overlay" class="fixed inset-0 z-40 lg:hidden hidden">
+            <div class="fixed inset-0 bg-gray-600 bg-opacity-75"></div>
+            <!-- Mobile sidebar content would mirror desktop version -->
+        </div>
+
+        <!-- @COMPONENT: MainContent [header and page content] -->
+        <div class="flex flex-1 flex-col overflow-hidden">
+            <!-- @COMPONENT: Header [top navigation bar with mobile menu toggle] -->
+            <div class="relative z-10 flex h-16 flex-shrink-0 bg-white border-b border-gray-200 shadow-sm">
+                <button type="button" class="border-r border-gray-200 px-4 text-gray-400 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-primary-500 lg:hidden">
+                    <i class="fas fa-bars text-lg"></i>
+                </button>
+                
+                <div class="flex flex-1 justify-between px-4 lg:px-6">
+                    <div class="flex flex-1">
+                        <div class="flex w-full md:ml-0">
+                            <div class="relative w-full max-w-md">
+                                <div class="pointer-events-none absolute inset-y-0 left-0 flex items-center pl-3">
+                                    <i class="fas fa-search text-gray-400 text-sm"></i>
+                                </div>
+                                <input class="block w-full rounded-md border border-gray-300 bg-white py-2 pl-10 pr-3 text-sm placeholder-gray-500 focus:border-primary-500 focus:outline-none focus:ring-1 focus:ring-primary-500" placeholder="Buscar..." type="search">
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="ml-4 flex items-center md:ml-6">
+                        <!-- Notifications -->
+                        <button class="rounded-full bg-white p-1 text-gray-400 hover:text-gray-500 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                            <i class="fas fa-bell text-lg"></i>
+                            <span class="absolute -mt-2 -mr-1 px-1.5 py-0.5 text-xs bg-red-500 text-white rounded-full">3</span>
+                        </button>
+
+                        <!-- User menu -->
+                        <div class="relative ml-3">
+                            <button class="flex max-w-xs items-center rounded-full bg-white text-sm focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2">
+                                <div class="h-8 w-8 bg-primary-100 rounded-full flex items-center justify-center">
+                                    <span class="text-primary-600 font-medium text-sm" data-bind="user.initials">JS</span>
+                                </div>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <!-- @END_COMPONENT: Header -->
+
+            <!-- @COMPONENT: PageContent [main application content area] -->
+            <main class="flex-1 relative overflow-y-auto focus:outline-none">
+                <div class="py-6">
+                    <div class="mx-auto max-w-7xl px-4 sm:px-6 md:px-8">
+                        
+                        <!-- Page Title -->
+                        <div class="mb-8">
+                            <h1 class="text-2xl font-bold text-gray-900">Dashboard</h1>
+                            <p class="mt-1 text-sm text-gray-600">Visão geral das avaliações comportamentais</p>
+                        </div>
+
+                        <!-- @COMPONENT: DashboardStats [KPI cards] -->
+                        <div class="grid grid-cols-1 gap-5 sm:grid-cols-2 lg:grid-cols-4 mb-8">
+                            <!-- @MAP: stats.map(stat => ( -->
+                            <div class="bg-white overflow-hidden shadow-sm rounded-lg border border-gray-200">
+                                <div class="p-5">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="h-10 w-10 bg-primary-100 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-users text-primary-600"></i>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4 w-0 flex-1">
+                                            <dl>
+                                                <dt class="text-sm font-medium text-gray-500 truncate">Colaboradores Ativos</dt>
+                                                <dd class="text-2xl font-semibold text-gray-900" data-bind="stats.activeEmployees">247</dd>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white overflow-hidden shadow-sm rounded-lg border border-gray-200">
+                                <div class="p-5">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="h-10 w-10 bg-teal-100 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-clipboard-check text-teal-600"></i>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4 w-0 flex-1">
+                                            <dl>
+                                                <dt class="text-sm font-medium text-gray-500 truncate">Avaliações Completas</dt>
+                                                <dd class="text-2xl font-semibold text-gray-900" data-bind="stats.completedAssessments">189</dd>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white overflow-hidden shadow-sm rounded-lg border border-gray-200">
+                                <div class="p-5">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="h-10 w-10 bg-yellow-100 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-clock text-yellow-600"></i>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4 w-0 flex-1">
+                                            <dl>
+                                                <dt class="text-sm font-medium text-gray-500 truncate">Pendentes</dt>
+                                                <dd class="text-2xl font-semibold text-gray-900" data-bind="stats.pendingAssessments">58</dd>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="bg-white overflow-hidden shadow-sm rounded-lg border border-gray-200">
+                                <div class="p-5">
+                                    <div class="flex items-center">
+                                        <div class="flex-shrink-0">
+                                            <div class="h-10 w-10 bg-green-100 rounded-lg flex items-center justify-center">
+                                                <i class="fas fa-percentage text-green-600"></i>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4 w-0 flex-1">
+                                            <dl>
+                                                <dt class="text-sm font-medium text-gray-500 truncate">Taxa Conclusão</dt>
+                                                <dd class="text-2xl font-semibold text-gray-900" data-bind="stats.completionRate">76%</dd>
+                                            </dl>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- @END_MAP )) -->
+                        </div>
+                        <!-- @END_COMPONENT: DashboardStats -->
+
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8 mb-8">
+                            <!-- @COMPONENT: RecentAssessments [table of recent assessment activities] -->
+                            <div class="bg-white shadow-sm rounded-lg border border-gray-200">
+                                <div class="px-6 py-4 border-b border-gray-200">
+                                    <h3 class="text-lg font-medium text-gray-900">Avaliações Recentes</h3>
+                                </div>
+                                <div class="overflow-hidden">
+                                    <table class="min-w-full divide-y divide-gray-200">
+                                        <thead class="bg-gray-50">
+                                            <tr>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Colaborador</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Teste</th>
+                                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="bg-white divide-y divide-gray-200">
+                                            <!-- @MAP: recentAssessments.map(assessment => ( -->
+                                            <tr data-mock="true">
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center">
+                                                        <div class="h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                            <span class="text-gray-600 font-medium text-sm">MR</span>
+                                                        </div>
+                                                        <div class="ml-3">
+                                                            <div class="text-sm font-medium text-gray-900" data-bind="assessment.employeeName">Maria Ribeiro</div>
+                                                            <div class="text-sm text-gray-500" data-bind="assessment.department">Marketing</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900" data-bind="assessment.testName">Liderança</td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-green-100 text-green-800">Completa</span>
+                                                </td>
+                                            </tr>
+                                            <tr data-mock="true">
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center">
+                                                        <div class="h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                            <span class="text-gray-600 font-medium text-sm">PS</span>
+                                                        </div>
+                                                        <div class="ml-3">
+                                                            <div class="text-sm font-medium text-gray-900">Pedro Santos</div>
+                                                            <div class="text-sm text-gray-500">Vendas</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Comunicação</td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-yellow-100 text-yellow-800">Em andamento</span>
+                                                </td>
+                                            </tr>
+                                            <tr data-mock="true">
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <div class="flex items-center">
+                                                        <div class="h-8 w-8 bg-gray-200 rounded-full flex items-center justify-center">
+                                                            <span class="text-gray-600 font-medium text-sm">AC</span>
+                                                        </div>
+                                                        <div class="ml-3">
+                                                            <div class="text-sm font-medium text-gray-900">Ana Costa</div>
+                                                            <div class="text-sm text-gray-500">RH</div>
+                                                        </div>
+                                                    </div>
+                                                </td>
+                                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">Trabalho em Equipe</td>
+                                                <td class="px-6 py-4 whitespace-nowrap">
+                                                    <span class="inline-flex px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800">Pendente</span>
+                                                </td>
+                                            </tr>
+                                            <!-- @END_MAP )) -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="px-6 py-3 bg-gray-50 text-right">
+                                    <a href="#relatorios" class="text-sm font-medium text-primary-600 hover:text-primary-500">Ver todos →</a>
+                                </div>
+                            </div>
+                            <!-- @END_COMPONENT: RecentAssessments -->
+
+                            <!-- @COMPONENT: CompetencyChart [chart showing competency distribution] -->
+                            <div class="bg-white shadow-sm rounded-lg border border-gray-200">
+                                <div class="px-6 py-4 border-b border-gray-200">
+                                    <h3 class="text-lg font-medium text-gray-900">Distribuição por Competência</h3>
+                                </div>
+                                <div class="p-6">
+                                    <canvas id="competencyChart" width="400" height="300"></canvas>
+                                </div>
+                            </div>
+                            <!-- @END_COMPONENT: CompetencyChart -->
+                        </div>
+
+                        <!-- @COMPONENT: QuickActions [action buttons for common tasks] -->
+                        <div class="bg-white shadow-sm rounded-lg border border-gray-200">
+                            <div class="px-6 py-4 border-b border-gray-200">
+                                <h3 class="text-lg font-medium text-gray-900">Ações Rápidas</h3>
+                            </div>
+                            <div class="p-6">
+                                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                                    <button data-event="click:createAssessment" class="flex flex-col items-center p-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-primary-500 hover:bg-primary-50 transition-colors">
+                                        <div class="h-12 w-12 bg-primary-100 rounded-lg flex items-center justify-center mb-3">
+                                            <i class="fas fa-plus text-primary-600 text-xl"></i>
+                                        </div>
+                                        <span class="text-sm font-medium text-gray-900">Nova Avaliação</span>
+                                        <span class="text-xs text-gray-500 mt-1">Criar avaliação para colaboradores</span>
+                                    </button>
+
+                                    <button data-event="click:addEmployee" class="flex flex-col items-center p-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-teal-500 hover:bg-teal-50 transition-colors">
+                                        <div class="h-12 w-12 bg-teal-100 rounded-lg flex items-center justify-center mb-3">
+                                            <i class="fas fa-user-plus text-teal-600 text-xl"></i>
+                                        </div>
+                                        <span class="text-sm font-medium text-gray-900">Adicionar Colaborador</span>
+                                        <span class="text-xs text-gray-500 mt-1">Cadastrar novo funcionário</span>
+                                    </button>
+
+                                    <button data-event="click:createTest" class="flex flex-col items-center p-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-yellow-500 hover:bg-yellow-50 transition-colors">
+                                        <div class="h-12 w-12 bg-yellow-100 rounded-lg flex items-center justify-center mb-3">
+                                            <i class="fas fa-edit text-yellow-600 text-xl"></i>
+                                        </div>
+                                        <span class="text-sm font-medium text-gray-900">Criar Teste</span>
+                                        <span class="text-xs text-gray-500 mt-1">Desenvolver teste customizado</span>
+                                    </button>
+
+                                    <button data-event="click:viewReports" class="flex flex-col items-center p-6 border-2 border-dashed border-gray-300 rounded-lg hover:border-green-500 hover:bg-green-50 transition-colors">
+                                        <div class="h-12 w-12 bg-green-100 rounded-lg flex items-center justify-center mb-3">
+                                            <i class="fas fa-chart-line text-green-600 text-xl"></i>
+                                        </div>
+                                        <span class="text-sm font-medium text-gray-900">Ver Relatórios</span>
+                                        <span class="text-xs text-gray-500 mt-1">Analisar resultados</span>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- @END_COMPONENT: QuickActions -->
+
+                    </div>
+                </div>
+
+                <!-- @COMPONENT: PublicAssessmentModal [modal showing public assessment interface preview] -->
+                <div id="assessmentModal" class="hidden fixed inset-0 z-50 overflow-y-auto">
+                    <div class="flex items-center justify-center min-h-screen pt-4 px-4 pb-20 text-center sm:block sm:p-0">
+                        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity"></div>
+                        
+                        <div class="inline-block align-bottom bg-white rounded-lg px-4 pt-5 pb-4 text-left overflow-hidden shadow-xl transform transition-all sm:my-8 sm:align-middle sm:max-w-4xl sm:w-full sm:p-6">
+                            <div class="absolute top-0 right-0 pt-4 pr-4">
+                                <button type="button" class="bg-white rounded-md text-gray-400 hover:text-gray-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                    <i class="fas fa-times text-xl"></i>
+                                </button>
+                            </div>
+                            
+                            <!-- Public Assessment Interface Preview -->
+                            <div class="sm:flex sm:items-start">
+                                <div class="mt-3 text-center sm:mt-0 sm:text-left w-full">
+                                    <h3 class="text-lg leading-6 font-medium text-gray-900 mb-6">Interface de Avaliação - Preview</h3>
+                                    
+                                    <!-- Assessment Header -->
+                                    <div class="bg-primary-500 text-white p-6 rounded-t-lg">
+                                        <h2 class="text-xl font-semibold">Avaliação Comportamental</h2>
+                                        <p class="text-primary-100 mt-1">Teste de Liderança</p>
+                                        <div class="mt-4 bg-primary-400 rounded-full h-2">
+                                            <div class="bg-white h-2 rounded-full" style="width: 40%"></div>
+                                        </div>
+                                        <p class="text-sm text-primary-100 mt-2">Pergunta 4 de 10</p>
+                                    </div>
+                                    
+                                    <!-- Question Content -->
+                                    <div class="bg-white p-6 border border-gray-200">
+                                        <div class="mb-6">
+                                            <h4 class="text-lg font-medium text-gray-900 mb-4">Consigo motivar minha equipe em situações desafiadoras</h4>
+                                            
+                                            <!-- Likert Scale Options -->
+                                            <div class="space-y-3">
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-sm text-gray-600">Discordo Totalmente</span>
+                                                    <div class="flex space-x-4">
+                                                        <label class="flex items-center">
+                                                            <input type="radio" name="question4" value="1" class="form-radio h-5 w-5 text-primary-600 focus:ring-primary-500">
+                                                            <span class="ml-2 text-sm">1</span>
+                                                        </label>
+                                                        <label class="flex items-center">
+                                                            <input type="radio" name="question4" value="2" class="form-radio h-5 w-5 text-primary-600 focus:ring-primary-500">
+                                                            <span class="ml-2 text-sm">2</span>
+                                                        </label>
+                                                        <label class="flex items-center">
+                                                            <input type="radio" name="question4" value="3" class="form-radio h-5 w-5 text-primary-600 focus:ring-primary-500 border-2">
+                                                            <span class="ml-2 text-sm">3</span>
+                                                        </label>
+                                                        <label class="flex items-center">
+                                                            <input type="radio" name="question4" value="4" class="form-radio h-5 w-5 text-primary-600 focus:ring-primary-500">
+                                                            <span class="ml-2 text-sm">4</span>
+                                                        </label>
+                                                        <label class="flex items-center">
+                                                            <input type="radio" name="question4" value="5" class="form-radio h-5 w-5 text-primary-600 focus:ring-primary-500">
+                                                            <span class="ml-2 text-sm">5</span>
+                                                        </label>
+                                                    </div>
+                                                    <span class="text-sm text-gray-600">Concordo Totalmente</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        
+                                        <!-- Navigation Buttons -->
+                                        <div class="flex justify-between pt-4 border-t border-gray-200">
+                                            <button class="px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                                <i class="fas fa-arrow-left mr-2"></i>Anterior
+                                            </button>
+                                            <button class="px-4 py-2 text-sm font-medium text-white bg-primary-600 border border-transparent rounded-md hover:bg-primary-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+                                                Próxima<i class="fas fa-arrow-right ml-2"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- @END_COMPONENT: PublicAssessmentModal -->
+                
+            </main>
+            <!-- @END_COMPONENT: PageContent -->
+        </div>
+        <!-- @END_COMPONENT: MainContent -->
+    </div>
+    <!-- @END_COMPONENT: MainLayout -->
+
+    <!-- @COMPONENT: FloatingActionButton [for mobile quick actions] -->
+    <div class="fixed bottom-4 right-4 lg:hidden">
+        <button class="bg-primary-600 hover:bg-primary-700 text-white p-3 rounded-full shadow-lg focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary-500">
+            <i class="fas fa-plus text-xl"></i>
+        </button>
+    </div>
+    <!-- @END_COMPONENT: FloatingActionButton -->
+
+    <!-- @FUNCTIONALITY: Chart initialization and interactive dashboard -->
+    <script>
+        (function() {
+            // Initialize competency distribution chart
+            // TODO: Replace with real data from API
+            const ctx = document.getElementById('competencyChart').getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Liderança', 'Comunicação', 'Trabalho em Equipe', 'Adaptabilidade', 'Orientação a Resultados'],
+                    datasets: [{
+                        data: [23, 19, 18, 20, 20],
+                        backgroundColor: [
+                            '#1e40af',
+                            '#0f766e', 
+                            '#d97706',
+                            '#059669',
+                            '#dc2626'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Mobile sidebar toggle functionality
+            // TODO: Implement mobile sidebar state management
+            const sidebarToggle = document.querySelector('button[class*="lg:hidden"]');
+            const sidebar = document.getElementById('mobile-sidebar-overlay');
+            
+            if (sidebarToggle && sidebar) {
+                sidebarToggle.addEventListener('click', function() {
+                    sidebar.classList.toggle('hidden');
+                });
+            }
+
+            // Quick actions functionality
+            // TODO: Implement navigation and modal interactions
+            const quickActionButtons = document.querySelectorAll('[data-event^="click:"]');
+            quickActionButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const action = this.getAttribute('data-event').split(':')[1];
+                    console.log('Quick action triggered:', action);
+                    // TODO: Implement actual navigation/modal logic
+                    
+                    // Demo: Show assessment modal for createAssessment
+                    if (action === 'createAssessment') {
+                        document.getElementById('assessmentModal').classList.remove('hidden');
+                    }
+                });
+            });
+
+            // Close modal functionality
+            const closeModalButton = document.querySelector('#assessmentModal button');
+            if (closeModalButton) {
+                closeModalButton.addEventListener('click', function() {
+                    document.getElementById('assessmentModal').classList.add('hidden');
+                });
+            }
+
+            // TODO: Implement real-time updates for dashboard stats
+            // TODO: Add search functionality
+            // TODO: Implement notification system
+            // TODO: Add role-based UI filtering
+        })();
+    </script>
+
+    <!-- Additional pages would be implemented as separate components -->
+    <!-- @COMPONENT: EmployeeManagementPage [CRUD interface for employees] -->
+    <!-- @COMPONENT: TestLibraryPage [browse and create tests] -->
+    <!-- @COMPONENT: AssessmentCreationPage [create and manage assessments] -->
+    <!-- @COMPONENT: ReportsPage [detailed analytics and reports] -->
+    <!-- @COMPONENT: SettingsPage [user and system configuration] -->
+
+</body>
+</html>
