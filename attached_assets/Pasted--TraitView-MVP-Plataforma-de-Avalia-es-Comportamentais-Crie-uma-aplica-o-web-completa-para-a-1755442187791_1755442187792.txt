@@ -1,0 +1,272 @@
+# TraitView MVP - Plataforma de Avaliações Comportamentais
+
+Crie uma aplicação web completa para avaliações comportamentais empresariais com as seguintes especificações:
+
+## 🎯 **Visão Geral**
+Sistema single-tenant para empresas criarem, aplicarem e analisarem testes de personalidade (escala Likert 1-5). Cada empresa terá sua própria instância da plataforma.
+
+## 🛠 **Stack Técnica**
+- **Frontend**: React 18 + TypeScript + Vite
+- **Styling**: Tailwind CSS + Shadcn/ui
+- **Backend**: Supabase (PostgreSQL + Auth + Storage + Functions)
+- **Estado**: Zustand + React Query  
+- **Gráficos**: Recharts
+- **Roteamento**: React Router v6
+- **Forms**: React Hook Form + Zod
+- **Email**: Resend para envios
+- **Deploy**: Vercel
+
+## 📊 **Estrutura do Banco de Dados**
+
+```sql
+-- Usuários da empresa
+CREATE TABLE usuarios (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  email VARCHAR(255) UNIQUE NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  tipo VARCHAR(20) CHECK (tipo IN ('admin', 'editor', 'visualizador')),
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Colaboradores a serem avaliados
+CREATE TABLE colaboradores (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome VARCHAR(255) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  cargo VARCHAR(255),
+  departamento VARCHAR(255),
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Testes (pré-criados + customizados)
+CREATE TABLE testes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  codigo VARCHAR(50) UNIQUE NOT NULL,
+  nome VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  categoria VARCHAR(100),
+  perguntas JSONB NOT NULL, -- [{id: 1, texto: "...", ordem: 1}]
+  faixas_interpretacao JSONB NOT NULL, -- [{min: 1, max: 2, label: "Baixo", cor: "#ef4444"}]
+  tipo VARCHAR(20) DEFAULT 'customizado', -- 'oficial' ou 'customizado'
+  criado_por UUID REFERENCES usuarios(id),
+  versao INTEGER DEFAULT 1,
+  ativo BOOLEAN DEFAULT true,
+  created_at TIMESTAMP DEFAULT NOW(),
+  updated_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Histórico de versões dos testes
+CREATE TABLE testes_versoes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  teste_id UUID REFERENCES testes(id),
+  versao INTEGER NOT NULL,
+  alterado_por UUID REFERENCES usuarios(id),
+  alteracoes TEXT,
+  snapshot_teste JSONB NOT NULL,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Avaliações (conjunto de testes)
+CREATE TABLE avaliacoes (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  nome VARCHAR(255) NOT NULL,
+  descricao TEXT,
+  criado_por UUID REFERENCES usuarios(id),
+  testes_ids UUID[] NOT NULL,
+  status VARCHAR(20) DEFAULT 'rascunho',
+  created_at TIMESTAMP DEFAULT NOW()
+);
+
+-- Respostas dos colaboradores
+CREATE TABLE respostas (
+  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+  avaliacao_id UUID REFERENCES avaliacoes(id),
+  colaborador_id UUID REFERENCES colaboradores(id),
+  teste_id UUID REFERENCES testes(id),
+  teste_versao INTEGER NOT NULL,
+  link_acesso VARCHAR(255) UNIQUE NOT NULL,
+  respostas JSONB, -- [{pergunta_id: 1, resposta: 4, pergunta_texto: "..."}]
+  resultado JSONB, -- {score: 85, faixa: "Alto", interpretacao: "..."}
+  status VARCHAR(20) DEFAULT 'pendente',
+  iniciado_em TIMESTAMP,
+  concluido_em TIMESTAMP,
+  created_at TIMESTAMP DEFAULT NOW()
+);
+```
+
+## 🔧 **Funcionalidades Principais**
+
+### **1. Autenticação & Usuários**
+- Login/logout com email/senha (Supabase Auth)
+- Recuperação de senha
+- 3 tipos de usuário: Admin, Editor, Visualizador
+- Proteção de rotas baseada em perfil
+
+### **2. Gestão de Colaboradores**
+- CRUD completo de colaboradores
+- Importação via CSV com validação
+- Campos: nome*, email*, cargo, departamento
+- Busca e filtros
+
+### **3. Gestão de Testes**
+- **Biblioteca Oficial**: 10 testes pré-criados (seed no banco):
+  - Liderança, Comunicação, Trabalho em Equipe, Adaptabilidade, Orientação a Resultados, Tomada de Decisão, Gestão de Conflitos, Inovação, Inteligência Emocional, Resiliência
+- **Editor de Testes Customizados**:
+  - Interface para criar/editar testes
+  - Perguntas com escala Likert 1-5 obrigatória
+  - Definição de faixas interpretativas (cores e labels)
+  - Preview em tempo real
+  - Duplicar testes existentes
+  - Versionamento básico
+
+### **4. Sistema de Avaliações**
+- Criar avaliação selecionando múltiplos testes
+- Atribuir colaboradores à avaliação
+- Gerar links únicos e seguros para cada colaborador
+- Envio automático por email
+
+### **5. Interface do Colaborador**
+- Página pública acessível via link único
+- Interface responsiva e limpa
+- Navegação sequencial entre testes
+- Barra de progresso visual
+- Salvamento automático das respostas
+- Possibilidade de pausar/retomar
+
+### **6. Dashboard & Relatórios**
+- Dashboard com KPIs principais
+- Relatórios individuais por colaborador
+- Relatórios consolidados por equipe
+- Gráficos básicos (radar, barras)
+- Exportação PDF dos relatórios
+
+## 🎨 **Design & UX**
+
+### **Layout Principal**
+- Sidebar com navegação principal
+- Header com info do usuário e notificações
+- Área principal responsiva
+- Design moderno com cores profissionais
+
+### **Componentes Essenciais**
+- Tables com paginação e filtros
+- Modals para formulários
+- Cards informativos
+- Gráficos interativos
+- Botões de ação claros
+- Estados de loading/error
+
+### **Páginas Principais**
+1. `/dashboard` - Overview com métricas
+2. `/colaboradores` - Gestão de colaboradores
+3. `/testes` - Biblioteca e editor de testes
+4. `/avaliacoes` - Criação e gestão de avaliações
+5. `/relatorios` - Visualização de resultados
+6. `/configuracoes` - Gestão de usuários
+7. `/avaliacao/:linkUnico` - Interface pública do colaborador
+
+## 📝 **Regras de Negócio**
+
+### **Permissões por Perfil**
+- **Admin**: Acesso total, gerencia usuários
+- **Editor**: CRUD testes/avaliações, visualiza relatórios
+- **Visualizador**: Apenas relatórios (read-only)
+
+### **Validações**
+- Testes: mínimo 10 perguntas
+- Email único por colaborador
+- Links de avaliação únicos e seguros
+- Faixas interpretativas: 3 obrigatórias (Baixo/Médio/Alto)
+
+### **Cálculo de Resultados**
+- Score = média aritmética das respostas (1-5)
+- Classificação baseada nas faixas definidas
+- Armazenar snapshot das perguntas no momento da resposta
+
+## 🎯 **Dados de Seed Obrigatórios**
+
+Criar 10 testes oficiais com 12-15 perguntas cada:
+
+**Exemplo - Teste de Liderança:**
+```json
+{
+  "codigo": "LID001",
+  "nome": "Liderança",
+  "categoria": "Comportamental",
+  "descricao": "Avalia capacidade de liderar equipes",
+  "perguntas": [
+    {"id": 1, "texto": "Consigo motivar minha equipe em situações desafiadoras", "ordem": 1},
+    {"id": 2, "texto": "Tomo decisões rapidamente quando necessário", "ordem": 2},
+    // ... mais 10-13 perguntas
+  ],
+  "faixas_interpretacao": [
+    {"min": 1, "max": 2.5, "label": "Baixo", "cor": "#ef4444"},
+    {"min": 2.6, "max": 3.5, "label": "Médio", "cor": "#f59e0b"},
+    {"min": 3.6, "max": 5, "label": "Alto", "cor": "#10b981"}
+  ]
+}
+```
+
+## 🔒 **Configurações de Segurança**
+- Row Level Security (RLS) se necessário
+- Validação de inputs
+- Sanitização de dados
+- HTTPS obrigatório
+- Rate limiting nas APIs
+
+## 📧 **Integração de Email (Resend)**
+- Template responsivo para convites
+- Envio automático ao criar avaliação
+- Link direto para a avaliação
+- Design profissional com logo
+
+## 📱 **Responsividade**
+- Mobile-first design
+- Interface funcional em tablets/celulares
+- Componentes adaptáveis
+- Touch-friendly na interface do colaborador
+
+## ⚡ **Performance**
+- Lazy loading de componentes
+- Paginação em listas
+- Cache inteligente com React Query
+- Otimização de imagens
+- Bundle splitting
+
+## 🧪 **Critérios de Sucesso**
+- [ ] Usuário admin consegue criar e gerenciar usuários
+- [ ] Editor consegue criar teste customizado em < 10 min
+- [ ] Colaborador completa avaliação em interface intuitiva
+- [ ] Relatórios são gerados automaticamente
+- [ ] Sistema é totalmente responsivo
+- [ ] Performance < 3s de carregamento
+
+## 🚀 **Estrutura de Pastas Sugerida**
+```
+src/
+├── components/ui/          # Shadcn/ui components
+├── components/forms/       # Form components
+├── components/charts/      # Chart components
+├── pages/                 # Page components
+├── hooks/                 # Custom hooks
+├── lib/                   # Utilities & config
+├── stores/                # Zustand stores
+├── types/                 # TypeScript types
+└── utils/                 # Helper functions
+```
+
+## 📋 **Próximos Passos**
+1. Setup inicial do projeto React + Supabase
+2. Configurar autenticação e rotas protegidas
+3. Implementar CRUD de usuários/colaboradores
+4. Criar editor de testes com preview
+5. Desenvolver sistema de avaliações
+6. Interface pública do colaborador
+7. Dashboard e relatórios
+8. Integração de email e testes finais
+
+**Meta**: MVP funcional em 8 semanas, pronto para validação com empresas piloto.
+
+Comece criando a estrutura base e me informe quando cada módulo estiver pronto para revisão!
