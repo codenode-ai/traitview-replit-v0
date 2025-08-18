@@ -6,6 +6,7 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "@/hooks/useAuth";
 
 import Landing from "@/pages/Landing";
+import Login from "@/pages/Login";
 import Dashboard from "@/pages/Dashboard";
 import Employees from "@/pages/Employees";
 import Tests from "@/pages/Tests";
@@ -20,11 +21,17 @@ function Router() {
 
   return (
     <Switch>
-      {/* Public assessment route - no auth required */}
+      {/* Public routes */}
+      <Route path="/login" component={Login} />
       <Route path="/assessment/:accessLink" component={PublicAssessmentPage} />
       
-      {isLoading || !isAuthenticated ? (
+      {isLoading ? (
         <Route path="/" component={Landing} />
+      ) : !isAuthenticated ? (
+        <>
+          <Route path="/" component={Landing} />
+          <Route path="/login" component={Login} />
+        </>
       ) : (
         <>
           <Route path="/" component={Dashboard} />
