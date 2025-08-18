@@ -1,12 +1,9 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ChartBar, Users, ClipboardList, TrendingUp } from "lucide-react";
+import { Link } from "wouter";
 
 export default function Landing() {
-  const handleLogin = () => {
-    window.location.href = "/api/login";
-  };
-
   return (
     <div className="min-h-screen bg-gradient-to-b from-primary/5 to-white">
       <div className="container mx-auto px-4 py-16">
@@ -23,14 +20,15 @@ export default function Landing() {
             Plataforma completa para avaliações comportamentais empresariais. 
             Crie, aplique e analise testes de personalidade com facilidade.
           </p>
-          <Button 
-            size="lg" 
-            onClick={handleLogin}
-            className="px-8 py-3 text-lg"
-            data-testid="login-button"
-          >
-            Fazer Login
-          </Button>
+          <Link href="/login">
+            <Button 
+              size="lg" 
+              className="px-8 py-3 text-lg"
+              data-testid="login-button"
+            >
+              Fazer Login
+            </Button>
+          </Link>
         </div>
 
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-16">
@@ -90,13 +88,14 @@ export default function Landing() {
           <p className="text-gray-600 mb-8">
             Acesse sua conta e comece a criar avaliações comportamentais hoje mesmo.
           </p>
-          <Button 
-            size="lg" 
-            onClick={handleLogin}
-            data-testid="login-button-footer"
-          >
-            Acessar Plataforma
-          </Button>
+          <Link href="/login">
+            <Button 
+              size="lg" 
+              data-testid="login-button-footer"
+            >
+              Acessar Plataforma
+            </Button>
+          </Link>
         </div>
       </div>
     </div>
