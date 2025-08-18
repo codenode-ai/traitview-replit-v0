@@ -1,15 +1,21 @@
-import { Pool, neonConfig } from '@neondatabase/serverless';
-import { drizzle } from 'drizzle-orm/neon-serverless';
-import ws from "ws";
-import * as schema from "@shared/schema";
+// server/db.ts
+import { createClient } from '@supabase/supabase-js'
+import { config } from './config'
 
-neonConfig.webSocketConstructor = ws;
+// Obter variáveis de ambiente do arquivo de configuração
+const supabaseUrl = config.supabaseUrl
+const supabaseServiceRoleKey = config.supabaseServiceRoleKey
 
-if (!process.env.DATABASE_URL) {
-  throw new Error(
-    "DATABASE_URL must be set. Did you forget to provision a database?",
-  );
+console.log('SUPABASE_URL:', supabaseUrl)
+
+if (!supabaseUrl || !supabaseServiceRoleKey) {
+  throw new Error('SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY devem ser definidos no arquivo .env')
 }
 
-export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
-export const db = drizzle({ client: pool, schema });
+// Criar cliente Supabase com service role key para acesso administrativo
+export const supabase = createClient(supabaseUrl, supabaseServiceRoleKey, {
+  auth: {
+    persistSession: false,
+    autoRefreshToken: false,
+  }
+})

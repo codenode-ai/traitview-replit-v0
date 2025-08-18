@@ -1,294 +1,295 @@
-import type { Express } from "express";
-import { createServer, type Server } from "http";
-import { storage } from "./storage";
-import { setupAuth, isAuthenticated } from "./replitAuth";
-import { insertEmployeeSchema, insertTestSchema, insertAssessmentSchema, insertResponseSchema } from "@shared/schema";
-import { randomUUID } from "crypto";
+// server/routes.ts
+import type { Express } from "express"
+import { createServer, type Server } from "http"
+import { storage } from "./storage"
+import { isAuthenticated } from "./replitAuth"
+import { insertEmployeeSchema, insertTestSchema, insertAssessmentSchema, insertResponseSchema } from "@shared/schema"
+import { randomUUID } from "crypto"
 
 export async function registerRoutes(app: Express): Promise<Server> {
   // Auth middleware
-  await setupAuth(app);
+  // await setupAuth(app) - Removed Replit auth setup
 
   // Auth routes
   app.get('/api/auth/user', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
-      res.json(user);
+      const userId = req.user.id
+      const user = await storage.getUser(userId)
+      res.json(user)
     } catch (error) {
-      console.error("Error fetching user:", error);
-      res.status(500).json({ message: "Failed to fetch user" });
+      console.error("Error fetching user:", error)
+      res.status(500).json({ message: "Failed to fetch user" })
     }
-  });
+  })
 
   // Dashboard stats
   app.get('/api/dashboard/stats', isAuthenticated, async (req, res) => {
     try {
-      const stats = await storage.getDashboardStats();
-      res.json(stats);
+      const stats = await storage.getDashboardStats()
+      res.json(stats)
     } catch (error) {
-      console.error("Error fetching dashboard stats:", error);
-      res.status(500).json({ message: "Failed to fetch dashboard stats" });
+      console.error("Error fetching dashboard stats:", error)
+      res.status(500).json({ message: "Failed to fetch dashboard stats" })
     }
-  });
+  })
 
   // Employee routes
   app.get('/api/employees', isAuthenticated, async (req, res) => {
     try {
-      const employees = await storage.getEmployees();
-      res.json(employees);
+      const employees = await storage.getEmployees()
+      res.json(employees)
     } catch (error) {
-      console.error("Error fetching employees:", error);
-      res.status(500).json({ message: "Failed to fetch employees" });
+      console.error("Error fetching employees:", error)
+      res.status(500).json({ message: "Failed to fetch employees" })
     }
-  });
+  })
 
   app.get('/api/employees/:id', isAuthenticated, async (req, res) => {
     try {
-      const employee = await storage.getEmployee(req.params.id);
+      const employee = await storage.getEmployee(req.params.id)
       if (!employee) {
-        return res.status(404).json({ message: "Employee not found" });
+        return res.status(404).json({ message: "Employee not found" })
       }
-      res.json(employee);
+      res.json(employee)
     } catch (error) {
-      console.error("Error fetching employee:", error);
-      res.status(500).json({ message: "Failed to fetch employee" });
+      console.error("Error fetching employee:", error)
+      res.status(500).json({ message: "Failed to fetch employee" })
     }
-  });
+  })
 
   app.post('/api/employees', isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertEmployeeSchema.parse(req.body);
-      const employee = await storage.createEmployee(validatedData);
-      res.status(201).json(employee);
+      const validatedData = insertEmployeeSchema.parse(req.body)
+      const employee = await storage.createEmployee(validatedData)
+      res.status(201).json(employee)
     } catch (error) {
-      console.error("Error creating employee:", error);
-      res.status(400).json({ message: "Failed to create employee" });
+      console.error("Error creating employee:", error)
+      res.status(400).json({ message: "Failed to create employee" })
     }
-  });
+  })
 
   app.put('/api/employees/:id', isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertEmployeeSchema.partial().parse(req.body);
-      const employee = await storage.updateEmployee(req.params.id, validatedData);
-      res.json(employee);
+      const validatedData = insertEmployeeSchema.partial().parse(req.body)
+      const employee = await storage.updateEmployee(req.params.id, validatedData)
+      res.json(employee)
     } catch (error) {
-      console.error("Error updating employee:", error);
-      res.status(400).json({ message: "Failed to update employee" });
+      console.error("Error updating employee:", error)
+      res.status(400).json({ message: "Failed to update employee" })
     }
-  });
+  })
 
   app.delete('/api/employees/:id', isAuthenticated, async (req, res) => {
     try {
-      await storage.deleteEmployee(req.params.id);
-      res.status(204).send();
+      await storage.deleteEmployee(req.params.id)
+      res.status(204).send()
     } catch (error) {
-      console.error("Error deleting employee:", error);
-      res.status(500).json({ message: "Failed to delete employee" });
+      console.error("Error deleting employee:", error)
+      res.status(500).json({ message: "Failed to delete employee" })
     }
-  });
+  })
 
   // Test routes
   app.get('/api/tests', isAuthenticated, async (req, res) => {
     try {
-      const tests = await storage.getTests();
-      res.json(tests);
+      const tests = await storage.getTests()
+      res.json(tests)
     } catch (error) {
-      console.error("Error fetching tests:", error);
-      res.status(500).json({ message: "Failed to fetch tests" });
+      console.error("Error fetching tests:", error)
+      res.status(500).json({ message: "Failed to fetch tests" })
     }
-  });
+  })
 
   app.get('/api/tests/:id', isAuthenticated, async (req, res) => {
     try {
-      const test = await storage.getTest(req.params.id);
+      const test = await storage.getTest(req.params.id)
       if (!test) {
-        return res.status(404).json({ message: "Test not found" });
+        return res.status(404).json({ message: "Test not found" })
       }
-      res.json(test);
+      res.json(test)
     } catch (error) {
-      console.error("Error fetching test:", error);
-      res.status(500).json({ message: "Failed to fetch test" });
+      console.error("Error fetching test:", error)
+      res.status(500).json({ message: "Failed to fetch test" })
     }
-  });
+  })
 
   app.post('/api/tests', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id
       const validatedData = insertTestSchema.parse({
         ...req.body,
         createdBy: userId,
-      });
-      const test = await storage.createTest(validatedData);
-      res.status(201).json(test);
+      })
+      const test = await storage.createTest(validatedData)
+      res.status(201).json(test)
     } catch (error) {
-      console.error("Error creating test:", error);
-      res.status(400).json({ message: "Failed to create test" });
+      console.error("Error creating test:", error)
+      res.status(400).json({ message: "Failed to create test" })
     }
-  });
+  })
 
   app.put('/api/tests/:id', isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertTestSchema.partial().parse(req.body);
-      const test = await storage.updateTest(req.params.id, validatedData);
-      res.json(test);
+      const validatedData = insertTestSchema.partial().parse(req.body)
+      const test = await storage.updateTest(req.params.id, validatedData)
+      res.json(test)
     } catch (error) {
-      console.error("Error updating test:", error);
-      res.status(400).json({ message: "Failed to update test" });
+      console.error("Error updating test:", error)
+      res.status(400).json({ message: "Failed to update test" })
     }
-  });
+  })
 
   app.delete('/api/tests/:id', isAuthenticated, async (req, res) => {
     try {
-      await storage.deleteTest(req.params.id);
-      res.status(204).send();
+      await storage.deleteTest(req.params.id)
+      res.status(204).send()
     } catch (error) {
-      console.error("Error deleting test:", error);
-      res.status(500).json({ message: "Failed to delete test" });
+      console.error("Error deleting test:", error)
+      res.status(500).json({ message: "Failed to delete test" })
     }
-  });
+  })
 
   // Assessment routes
   app.get('/api/assessments', isAuthenticated, async (req, res) => {
     try {
-      const assessments = await storage.getAssessments();
-      res.json(assessments);
+      const assessments = await storage.getAssessments()
+      res.json(assessments)
     } catch (error) {
-      console.error("Error fetching assessments:", error);
-      res.status(500).json({ message: "Failed to fetch assessments" });
+      console.error("Error fetching assessments:", error)
+      res.status(500).json({ message: "Failed to fetch assessments" })
     }
-  });
+  })
 
   app.get('/api/assessments/:id', isAuthenticated, async (req, res) => {
     try {
-      const assessment = await storage.getAssessment(req.params.id);
+      const assessment = await storage.getAssessment(req.params.id)
       if (!assessment) {
-        return res.status(404).json({ message: "Assessment not found" });
+        return res.status(404).json({ message: "Assessment not found" })
       }
-      res.json(assessment);
+      res.json(assessment)
     } catch (error) {
-      console.error("Error fetching assessment:", error);
-      res.status(500).json({ message: "Failed to fetch assessment" });
+      console.error("Error fetching assessment:", error)
+      res.status(500).json({ message: "Failed to fetch assessment" })
     }
-  });
+  })
 
   app.post('/api/assessments', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
+      const userId = req.user.id
       const validatedData = insertAssessmentSchema.parse({
         ...req.body,
         createdBy: userId,
-      });
-      const assessment = await storage.createAssessment(validatedData);
-      res.status(201).json(assessment);
+      })
+      const assessment = await storage.createAssessment(validatedData)
+      res.status(201).json(assessment)
     } catch (error) {
-      console.error("Error creating assessment:", error);
-      res.status(400).json({ message: "Failed to create assessment" });
+      console.error("Error creating assessment:", error)
+      res.status(400).json({ message: "Failed to create assessment" })
     }
-  });
+  })
 
   app.put('/api/assessments/:id', isAuthenticated, async (req, res) => {
     try {
-      const validatedData = insertAssessmentSchema.partial().parse(req.body);
-      const assessment = await storage.updateAssessment(req.params.id, validatedData);
-      res.json(assessment);
+      const validatedData = insertAssessmentSchema.partial().parse(req.body)
+      const assessment = await storage.updateAssessment(req.params.id, validatedData)
+      res.json(assessment)
     } catch (error) {
-      console.error("Error updating assessment:", error);
-      res.status(400).json({ message: "Failed to update assessment" });
+      console.error("Error updating assessment:", error)
+      res.status(400).json({ message: "Failed to update assessment" })
     }
-  });
+  })
 
   app.delete('/api/assessments/:id', isAuthenticated, async (req, res) => {
     try {
-      await storage.deleteAssessment(req.params.id);
-      res.status(204).send();
+      await storage.deleteAssessment(req.params.id)
+      res.status(204).send()
     } catch (error) {
-      console.error("Error deleting assessment:", error);
-      res.status(500).json({ message: "Failed to delete assessment" });
+      console.error("Error deleting assessment:", error)
+      res.status(500).json({ message: "Failed to delete assessment" })
     }
-  });
+  })
 
   // Response routes
   app.get('/api/responses', isAuthenticated, async (req, res) => {
     try {
-      const responses = await storage.getResponses();
-      res.json(responses);
+      const responses = await storage.getResponses()
+      res.json(responses)
     } catch (error) {
-      console.error("Error fetching responses:", error);
-      res.status(500).json({ message: "Failed to fetch responses" });
+      console.error("Error fetching responses:", error)
+      res.status(500).json({ message: "Failed to fetch responses" })
     }
-  });
+  })
 
   app.get('/api/responses/assessment/:assessmentId', isAuthenticated, async (req, res) => {
     try {
-      const responses = await storage.getResponsesByAssessment(req.params.assessmentId);
-      res.json(responses);
+      const responses = await storage.getResponsesByAssessment(req.params.assessmentId)
+      res.json(responses)
     } catch (error) {
-      console.error("Error fetching responses:", error);
-      res.status(500).json({ message: "Failed to fetch responses" });
+      console.error("Error fetching responses:", error)
+      res.status(500).json({ message: "Failed to fetch responses" })
     }
-  });
+  })
 
   // Public assessment route (no authentication required)
   app.get('/api/public/response/:accessLink', async (req, res) => {
     try {
-      const response = await storage.getResponseByAccessLink(req.params.accessLink);
+      const response = await storage.getResponseByAccessLink(req.params.accessLink)
       if (!response) {
-        return res.status(404).json({ message: "Assessment not found" });
+        return res.status(404).json({ message: "Assessment not found" })
       }
       
       // Get test details
-      const test = await storage.getTest(response.testId);
-      const employee = await storage.getEmployee(response.employeeId);
+      const test = await storage.getTest(response.testId)
+      const employee = await storage.getEmployee(response.employeeId)
       
       res.json({
         response,
         test,
         employee: { id: employee?.id, name: employee?.name }, // Only send minimal employee data
-      });
+      })
     } catch (error) {
-      console.error("Error fetching public response:", error);
-      res.status(500).json({ message: "Failed to fetch assessment" });
+      console.error("Error fetching public response:", error)
+      res.status(500).json({ message: "Failed to fetch assessment" })
     }
-  });
+  })
 
   app.put('/api/public/response/:accessLink', async (req, res) => {
     try {
-      const response = await storage.getResponseByAccessLink(req.params.accessLink);
+      const response = await storage.getResponseByAccessLink(req.params.accessLink)
       if (!response) {
-        return res.status(404).json({ message: "Assessment not found" });
+        return res.status(404).json({ message: "Assessment not found" })
       }
 
-      const { answers, status, result } = req.body;
-      const updateData: any = {};
+      const { answers, status, result } = req.body
+      const updateData: any = {}
 
-      if (answers) updateData.answers = answers;
-      if (status) updateData.status = status;
-      if (result) updateData.result = result;
+      if (answers) updateData.answers = answers
+      if (status) updateData.status = status
+      if (result) updateData.result = result
 
       if (status === 'in_progress' && !response.startedAt) {
-        updateData.startedAt = new Date();
+        updateData.startedAt = new Date()
       }
       if (status === 'completed' && !response.completedAt) {
-        updateData.completedAt = new Date();
+        updateData.completedAt = new Date()
       }
 
-      const updatedResponse = await storage.updateResponse(response.id, updateData);
-      res.json(updatedResponse);
+      const updatedResponse = await storage.updateResponse(response.id, updateData)
+      res.json(updatedResponse)
     } catch (error) {
-      console.error("Error updating public response:", error);
-      res.status(400).json({ message: "Failed to update assessment" });
+      console.error("Error updating public response:", error)
+      res.status(400).json({ message: "Failed to update assessment" })
     }
-  });
+  })
 
   // Seed official tests
   app.post('/api/seed/tests', isAuthenticated, async (req: any, res) => {
     try {
-      const userId = req.user.claims.sub;
-      const user = await storage.getUser(userId);
+      const userId = req.user.id
+      const user = await storage.getUser(userId)
       
       if (user?.role !== 'admin') {
-        return res.status(403).json({ message: "Only admin users can seed tests" });
+        return res.status(403).json({ message: "Only admin users can seed tests" })
       }
 
       const officialTests = [
@@ -347,25 +348,25 @@ export async function registerRoutes(app: Express): Promise<Server> {
           ]
         },
         // Add the remaining 8 tests following the same pattern...
-      ];
+      ]
 
-      const createdTests = [];
+      const createdTests = []
       for (const testData of officialTests) {
         try {
-          const test = await storage.createTest(testData);
-          createdTests.push(test);
+          const test = await storage.createTest(testData)
+          createdTests.push(test)
         } catch (error) {
-          console.error(`Error creating test ${testData.code}:`, error);
+          console.error(`Error creating test ${testData.code}:`, error)
         }
       }
 
-      res.json({ message: `Created ${createdTests.length} official tests`, tests: createdTests });
+      res.json({ message: `Created ${createdTests.length} official tests`, tests: createdTests })
     } catch (error) {
-      console.error("Error seeding tests:", error);
-      res.status(500).json({ message: "Failed to seed tests" });
+      console.error("Error seeding tests:", error)
+      res.status(500).json({ message: "Failed to seed tests" })
     }
-  });
+  })
 
-  const httpServer = createServer(app);
-  return httpServer;
+  const httpServer = createServer(app)
+  return httpServer
 }

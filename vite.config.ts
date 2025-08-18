@@ -27,6 +27,20 @@ export default defineConfig({
   build: {
     outDir: path.resolve(import.meta.dirname, "dist/public"),
     emptyOutDir: true,
+    rollupOptions: {
+      external: [
+        'zustand',
+        'zustand/middleware',
+        '@tanstack/react-query',
+        '@supabase/supabase-js',
+        'react',
+        'react-dom',
+        'wouter'
+      ],
+      output: {
+        manualChunks: undefined,
+      },
+    },
   },
   server: {
     fs: {

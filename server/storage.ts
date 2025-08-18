@@ -1,3 +1,5 @@
+// server/storage.ts
+import { supabase } from "./db"
 import {
   users,
   employees,
@@ -16,237 +18,484 @@ import {
   type InsertAssessment,
   type Response,
   type InsertResponse,
-} from "@shared/schema";
-import { db } from "./db";
-import { eq, desc, and, inArray } from "drizzle-orm";
+} from "@shared/schema"
 
 export interface IStorage {
-  // User operations (required for Replit Auth)
-  getUser(id: string): Promise<User | undefined>;
-  upsertUser(user: UpsertUser): Promise<User>;
+  // User operations (required for Supabase Auth)
+  getUser(id: string): Promise<User | undefined>
+  upsertUser(user: UpsertUser): Promise<User>
   
   // Employee operations
-  getEmployees(): Promise<Employee[]>;
-  getEmployee(id: string): Promise<Employee | undefined>;
-  createEmployee(employee: InsertEmployee): Promise<Employee>;
-  updateEmployee(id: string, employee: Partial<InsertEmployee>): Promise<Employee>;
-  deleteEmployee(id: string): Promise<void>;
+  getEmployees(): Promise<Employee[]>
+  getEmployee(id: string): Promise<Employee | undefined>
+  createEmployee(employee: InsertEmployee): Promise<Employee>
+  updateEmployee(id: string, employee: Partial<InsertEmployee>): Promise<Employee>
+  deleteEmployee(id: string): Promise<void>
   
   // Test operations
-  getTests(): Promise<Test[]>;
-  getTest(id: string): Promise<Test | undefined>;
-  createTest(test: InsertTest): Promise<Test>;
-  updateTest(id: string, test: Partial<InsertTest>): Promise<Test>;
-  deleteTest(id: string): Promise<void>;
-  getTestVersions(testId: string): Promise<TestVersion[]>;
+  getTests(): Promise<Test[]>
+  getTest(id: string): Promise<Test | undefined>
+  createTest(test: InsertTest): Promise<Test>
+  updateTest(id: string, test: Partial<InsertTest>): Promise<Test>
+  deleteTest(id: string): Promise<void>
+  getTestVersions(testId: string): Promise<TestVersion[]>
   
   // Assessment operations
-  getAssessments(): Promise<Assessment[]>;
-  getAssessment(id: string): Promise<Assessment | undefined>;
-  createAssessment(assessment: InsertAssessment): Promise<Assessment>;
-  updateAssessment(id: string, assessment: Partial<InsertAssessment>): Promise<Assessment>;
-  deleteAssessment(id: string): Promise<void>;
+  getAssessments(): Promise<Assessment[]>
+  getAssessment(id: string): Promise<Assessment | undefined>
+  createAssessment(assessment: InsertAssessment): Promise<Assessment>
+  updateAssessment(id: string, assessment: Partial<InsertAssessment>): Promise<Assessment>
+  deleteAssessment(id: string): Promise<void>
   
   // Response operations
-  getResponses(): Promise<Response[]>;
-  getResponse(id: string): Promise<Response | undefined>;
-  getResponseByAccessLink(accessLink: string): Promise<Response | undefined>;
-  createResponse(response: InsertResponse): Promise<Response>;
-  updateResponse(id: string, response: Partial<InsertResponse>): Promise<Response>;
-  getResponsesByAssessment(assessmentId: string): Promise<Response[]>;
-  getResponsesByEmployee(employeeId: string): Promise<Response[]>;
+  getResponses(): Promise<Response[]>
+  getResponse(id: string): Promise<Response | undefined>
+  getResponseByAccessLink(accessLink: string): Promise<Response | undefined>
+  createResponse(response: InsertResponse): Promise<Response>
+  updateResponse(id: string, response: Partial<InsertResponse>): Promise<Response>
+  getResponsesByAssessment(assessmentId: string): Promise<Response[]>
+  getResponsesByEmployee(employeeId: string): Promise<Response[]>
   
   // Statistics
   getDashboardStats(): Promise<{
-    activeEmployees: number;
-    completedAssessments: number;
-    pendingAssessments: number;
-    completionRate: number;
-  }>;
+    activeEmployees: number
+    completedAssessments: number
+    pendingAssessments: number
+    completionRate: number
+  }>
 }
 
 export class DatabaseStorage implements IStorage {
   // User operations
   async getUser(id: string): Promise<User | undefined> {
-    const [user] = await db.select().from(users).where(eq(users.id, id));
-    return user;
+    const { data, error } = await supabase
+      .from('users')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching user:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    const [user] = await db
-      .insert(users)
-      .values(userData)
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
-          ...userData,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    return user;
+    const { data, error } = await supabase
+      .from('users')
+      .upsert(userData)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error upserting user:', error)
+      throw error
+    }
+    
+    return data
   }
 
   // Employee operations
   async getEmployees(): Promise<Employee[]> {
-    return await db.select().from(employees).where(eq(employees.active, true)).orderBy(desc(employees.createdAt));
+    const { data, error } = await supabase
+      .from('employees')
+      .select('*')
+      .eq('active', true)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching employees:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   async getEmployee(id: string): Promise<Employee | undefined> {
-    const [employee] = await db.select().from(employees).where(eq(employees.id, id));
-    return employee;
+    const { data, error } = await supabase
+      .from('employees')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching employee:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async createEmployee(employee: InsertEmployee): Promise<Employee> {
-    const [newEmployee] = await db.insert(employees).values(employee).returning();
-    return newEmployee;
+    const { data, error } = await supabase
+      .from('employees')
+      .insert(employee)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error creating employee:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async updateEmployee(id: string, employee: Partial<InsertEmployee>): Promise<Employee> {
-    const [updatedEmployee] = await db
-      .update(employees)
-      .set(employee)
-      .where(eq(employees.id, id))
-      .returning();
-    return updatedEmployee;
+    const { data, error } = await supabase
+      .from('employees')
+      .update(employee)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error updating employee:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async deleteEmployee(id: string): Promise<void> {
-    await db.update(employees).set({ active: false }).where(eq(employees.id, id));
+    const { error } = await supabase
+      .from('employees')
+      .update({ active: false })
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Error deleting employee:', error)
+      throw error
+    }
   }
 
   // Test operations
   async getTests(): Promise<Test[]> {
-    return await db.select().from(tests).where(eq(tests.active, true)).orderBy(desc(tests.createdAt));
+    const { data, error } = await supabase
+      .from('tests')
+      .select('*')
+      .eq('active', true)
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching tests:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   async getTest(id: string): Promise<Test | undefined> {
-    const [test] = await db.select().from(tests).where(eq(tests.id, id));
-    return test;
+    const { data, error } = await supabase
+      .from('tests')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching test:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async createTest(test: InsertTest): Promise<Test> {
-    const [newTest] = await db.insert(tests).values(test).returning();
-    return newTest;
+    const { data, error } = await supabase
+      .from('tests')
+      .insert(test)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error creating test:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async updateTest(id: string, test: Partial<InsertTest>): Promise<Test> {
-    const [updatedTest] = await db
-      .update(tests)
-      .set({ ...test, updatedAt: new Date() })
-      .where(eq(tests.id, id))
-      .returning();
-    return updatedTest;
+    const { data, error } = await supabase
+      .from('tests')
+      .update({ ...test, updated_at: new Date() })
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error updating test:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async deleteTest(id: string): Promise<void> {
-    await db.update(tests).set({ active: false }).where(eq(tests.id, id));
+    const { error } = await supabase
+      .from('tests')
+      .update({ active: false })
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Error deleting test:', error)
+      throw error
+    }
   }
 
   async getTestVersions(testId: string): Promise<TestVersion[]> {
-    return await db.select().from(testVersions).where(eq(testVersions.testId, testId)).orderBy(desc(testVersions.version));
+    const { data, error } = await supabase
+      .from('test_versions')
+      .select('*')
+      .eq('test_id', testId)
+      .order('version', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching test versions:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   // Assessment operations
   async getAssessments(): Promise<Assessment[]> {
-    return await db.select().from(assessments).orderBy(desc(assessments.createdAt));
+    const { data, error } = await supabase
+      .from('assessments')
+      .select('*')
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching assessments:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   async getAssessment(id: string): Promise<Assessment | undefined> {
-    const [assessment] = await db.select().from(assessments).where(eq(assessments.id, id));
-    return assessment;
+    const { data, error } = await supabase
+      .from('assessments')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching assessment:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async createAssessment(assessment: InsertAssessment): Promise<Assessment> {
-    const [newAssessment] = await db.insert(assessments).values(assessment).returning();
-    return newAssessment;
+    const { data, error } = await supabase
+      .from('assessments')
+      .insert(assessment)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error creating assessment:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async updateAssessment(id: string, assessment: Partial<InsertAssessment>): Promise<Assessment> {
-    const [updatedAssessment] = await db
-      .update(assessments)
-      .set(assessment)
-      .where(eq(assessments.id, id))
-      .returning();
-    return updatedAssessment;
+    const { data, error } = await supabase
+      .from('assessments')
+      .update(assessment)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error updating assessment:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async deleteAssessment(id: string): Promise<void> {
-    await db.delete(assessments).where(eq(assessments.id, id));
+    const { error } = await supabase
+      .from('assessments')
+      .delete()
+      .eq('id', id)
+    
+    if (error) {
+      console.error('Error deleting assessment:', error)
+      throw error
+    }
   }
 
   // Response operations
   async getResponses(): Promise<Response[]> {
-    return await db.select().from(responses).orderBy(desc(responses.createdAt));
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .order('created_at', { ascending: false })
+    
+    if (error) {
+      console.error('Error fetching responses:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   async getResponse(id: string): Promise<Response | undefined> {
-    const [response] = await db.select().from(responses).where(eq(responses.id, id));
-    return response;
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .eq('id', id)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching response:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async getResponseByAccessLink(accessLink: string): Promise<Response | undefined> {
-    const [response] = await db.select().from(responses).where(eq(responses.accessLink, accessLink));
-    return response;
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .eq('access_link', accessLink)
+      .single()
+    
+    if (error) {
+      console.error('Error fetching response by access link:', error)
+      return undefined
+    }
+    
+    return data
   }
 
   async createResponse(response: InsertResponse): Promise<Response> {
-    const [newResponse] = await db.insert(responses).values(response).returning();
-    return newResponse;
+    const { data, error } = await supabase
+      .from('responses')
+      .insert(response)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error creating response:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async updateResponse(id: string, response: Partial<InsertResponse>): Promise<Response> {
-    const [updatedResponse] = await db
-      .update(responses)
-      .set(response)
-      .where(eq(responses.id, id))
-      .returning();
-    return updatedResponse;
+    const { data, error } = await supabase
+      .from('responses')
+      .update(response)
+      .eq('id', id)
+      .select()
+      .single()
+    
+    if (error) {
+      console.error('Error updating response:', error)
+      throw error
+    }
+    
+    return data
   }
 
   async getResponsesByAssessment(assessmentId: string): Promise<Response[]> {
-    return await db.select().from(responses).where(eq(responses.assessmentId, assessmentId));
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .eq('assessment_id', assessmentId)
+    
+    if (error) {
+      console.error('Error fetching responses by assessment:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   async getResponsesByEmployee(employeeId: string): Promise<Response[]> {
-    return await db.select().from(responses).where(eq(responses.employeeId, employeeId));
+    const { data, error } = await supabase
+      .from('responses')
+      .select('*')
+      .eq('employee_id', employeeId)
+    
+    if (error) {
+      console.error('Error fetching responses by employee:', error)
+      throw error
+    }
+    
+    return data || []
   }
 
   // Statistics
   async getDashboardStats(): Promise<{
-    activeEmployees: number;
-    completedAssessments: number;
-    pendingAssessments: number;
-    completionRate: number;
+    activeEmployees: number
+    completedAssessments: number
+    pendingAssessments: number
+    completionRate: number
   }> {
-    const [employeeCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(employees)
-      .where(eq(employees.active, true));
-
-    const [completedCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(responses)
-      .where(eq(responses.status, 'completed'));
-
-    const [pendingCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(responses)
-      .where(eq(responses.status, 'pending'));
-
-    const [totalCount] = await db
-      .select({ count: sql<number>`count(*)` })
-      .from(responses);
-
-    const completionRate = totalCount.count > 0 ? Math.round((completedCount.count / totalCount.count) * 100) : 0;
-
+    // Get active employees count
+    const { count: employeeCount, error: employeeError } = await supabase
+      .from('employees')
+      .select('*', { count: 'exact', head: true })
+      .eq('active', true)
+    
+    if (employeeError) {
+      console.error('Error fetching employee count:', employeeError)
+      throw employeeError
+    }
+    
+    // Get completed assessments count
+    const { count: completedCount, error: completedError } = await supabase
+      .from('responses')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'completed')
+    
+    if (completedError) {
+      console.error('Error fetching completed assessments count:', completedError)
+      throw completedError
+    }
+    
+    // Get pending assessments count
+    const { count: pendingCount, error: pendingError } = await supabase
+      .from('responses')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending')
+    
+    if (pendingError) {
+      console.error('Error fetching pending assessments count:', pendingError)
+      throw pendingError
+    }
+    
+    // Get total assessments count
+    const { count: totalCount, error: totalError } = await supabase
+      .from('responses')
+      .select('*', { count: 'exact', head: true })
+    
+    if (totalError) {
+      console.error('Error fetching total assessments count:', totalError)
+      throw totalError
+    }
+    
+    const completionRate = totalCount && totalCount > 0 ? Math.round((completedCount || 0) / totalCount * 100) : 0
+    
     return {
-      activeEmployees: employeeCount.count,
-      completedAssessments: completedCount.count,
-      pendingAssessments: pendingCount.count,
+      activeEmployees: employeeCount || 0,
+      completedAssessments: completedCount || 0,
+      pendingAssessments: pendingCount || 0,
       completionRate,
-    };
+    }
   }
 }
 
-export const storage = new DatabaseStorage();
+export const storage = new DatabaseStorage()
